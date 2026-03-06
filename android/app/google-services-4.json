@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1075748568035",
+    "project_id": "oya-3d326",
+    "storage_bucket": "oya-3d326.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1075748568035:android:e97208cc209076b7097ed6",
+        "android_client_info": {
+          "package_name": "com.oya.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDYbgUHBP2It5rZnfBE6FTDF6EiKy0PbNM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
