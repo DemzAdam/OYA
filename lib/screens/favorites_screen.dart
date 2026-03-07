@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import '../theme/oya_theme.dart';
+import '../services/favorites_service.dart';
+import '../services/app_state.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
@@ -12,26 +15,43 @@ class FavoritesScreen extends StatefulWidget {
 class _FavoritesScreenState extends State<FavoritesScreen> {
   String _activeTab = 'restaurant';
   bool _loading = false;
+  List<FavoriteItem> _favorites = [];
+  final _service = FavoritesService();
 
-  // Mock favorites data
-  final Map<String, List<Map<String, dynamic>>> _favorites = {
-    'restaurant': [
-      {'id': '1', 'item_id': 'r1', 'item_name': 'Chez Mama Africa', 'item_image': '🍲', 'item_data': {'rating': 4.8}},
-      {'id': '2', 'item_id': 'r2', 'item_name': 'Le Petit Bistro', 'item_image': '🥗', 'item_data': {'rating': 4.5}},
-      {'id': '3', 'item_id': 'r3', 'item_name': 'Sahara Grill', 'item_image': '🍖', 'item_data': {'rating': 4.7}},
-    ],
-    'service': [
-      {'id': '4', 'item_id': 's1', 'item_name': 'Express Ride', 'item_image': '🚗', 'item_data': {'rating': 4.9}},
-      {'id': '5', 'item_id': 's2', 'item_name': 'Package Delivery', 'item_image': '📦', 'item_data': {'rating': 4.6}},
-    ],
-  };
+  List<FavoriteItem> get _currentFavorites =>
+      _favorites.where((f) => f.itemType == _activeTab).toList();
 
-  List<Map<String, dynamic>> get _currentFavorites => _favorites[_activeTab] ?? [];
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadFavorites());
+  }
 
-  void _removeFavorite(String itemId) {
-    setState(() {
-      _favorites[_activeTab]?.removeWhere((f) => f['item_id'] == itemId);
-    });
+  Future<void> _loadFavorites() async {
+    final userId = context.read<AppState>().userId;
+    if (userId == null) return;
+    setState(() => _loading = true);
+    try {
+      final items = await _service.getFavorites(userId);
+      setState(() => _favorites = items);
+    } catch (e) {
+      // Show mock data as fallback when backend not yet connected
+      setState(() => _favorites = []);
+    } finally {
+      setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _removeFavorite(String itemId) async {
+    final userId = context.read<AppState>().userId;
+    if (userId == null) return;
+    try {
+      await _service.removeFavorite(userId: userId, itemType: _activeTab, itemId: itemId);
+      setState(() => _favorites.removeWhere((f) => f.itemId == itemId));
+    } catch (_) {
+      // Optimistic UI - revert on error
+      _loadFavorites();
+    }
   }
 
   @override
@@ -137,21 +157,28 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               Container(
                 width: 56, height: 56,
                 decoration: BoxDecoration(color: OyaColors.bg, borderRadius: BorderRadius.circular(16)),
-                child: Center(child: Text(fav['item_image'], style: const TextStyle(fontSize: 28))),
+                child: fav.itemImage.startsWith('http')
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.network(fav.itemImage, fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const Icon(Icons.restaurant_rounded, color: OyaColors.secondary, size: 28)))
+                    : Center(child: Icon(
+                        fav.itemType == 'restaurant' ? Icons.restaurant_rounded : Icons.local_shipping_rounded,
+                        color: OyaColors.secondary, size: 28)),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(fav['item_name'], style: OyaTheme.labelStyle.copyWith(fontSize: 15)),
-                    if (fav['item_data']?['rating'] != null) ...[
+                    Text(fav.itemName, style: OyaTheme.labelStyle.copyWith(fontSize: 15)),
+                    if ((fav.itemData['rating'] != null)) ...[
                       const SizedBox(height: 4),
                       Row(
                         children: [
                           const Icon(Icons.star_rounded, size: 14, color: Colors.amber),
                           const SizedBox(width: 4),
-                          Text('${fav['item_data']['rating']}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: OyaColors.text)),
+                          Text('${fav.itemData['rating']}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: OyaColors.text)),
                         ],
                       ),
                     ],
@@ -159,7 +186,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 ),
               ),
               GestureDetector(
-                onTap: () => _removeFavorite(fav['item_id']),
+                onTap: () => _removeFavorite(fav.itemId),
                 child: Container(
                   width: 40, height: 40,
                   decoration: BoxDecoration(color: const Color(0xFFFEF2F2), shape: BoxShape.circle),

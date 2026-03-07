@@ -3,15 +3,55 @@ import 'package:google_fonts/google_fonts.dart';
 
 class OyaColors {
   static const Color primary = Color(0xFF2563EB);   // Royal Blue
-  static const Color secondary = Color(0xFFF97316); // Tangerine
+  static const Color secondary = Color(0xFFF97316); // Bright Orange
   static const Color accent = Color(0xFF10B981);    // Emerald
   static const Color dark = Color(0xFF0F172A);      // Slate 900
   static const Color bg = Color(0xFFF8FAFC);        // Slate 50
+  static const Color surface = Color(0xFFF8FAFC);   // alias for bg (from tailwind config)
   static const Color white = Color(0xFFFFFFFF);
   static const Color muted = Color(0xFF64748B);     // Slate 500
   static const Color subtle = Color(0xFFE2E8F0);    // Slate 200
   static const Color text = Color(0xFF1E293B);      // Slate 800
   static const Color violet = Color(0xFF7C3AED);
+  static const Color danger = Color(0xFFE05252);
+}
+
+/// Shadow presets matching tailwind.config.ts boxShadow definitions
+class OyaShadows {
+  /// shadow-soft: 0 10px 40px -10px rgba(0,0,0,0.08)
+  static const List<BoxShadow> soft = [
+    BoxShadow(
+      color: Color(0x14000000),
+      blurRadius: 40,
+      offset: Offset(0, 10),
+      spreadRadius: -10,
+    ),
+  ];
+
+  /// shadow-card: subtle two-layer card shadow
+  static const List<BoxShadow> card = [
+    BoxShadow(
+      color: Color(0x05000000),
+      blurRadius: 6,
+      offset: Offset(0, 4),
+      spreadRadius: -1,
+    ),
+    BoxShadow(
+      color: Color(0x05000000),
+      blurRadius: 4,
+      offset: Offset(0, 2),
+      spreadRadius: -1,
+    ),
+  ];
+
+  /// shadow-glow: 0 0 20px rgba(37,99,235,0.3) — blue glow for primary buttons
+  static const List<BoxShadow> glow = [
+    BoxShadow(
+      color: Color(0x4D2563EB),
+      blurRadius: 20,
+      offset: Offset(0, 0),
+    ),
+  ];
 }
 
 class OyaTheme {
@@ -62,16 +102,25 @@ class OyaTheme {
         fontSize: 13,
       );
 
-  static BoxDecoration get cardDecoration => BoxDecoration(
+  static BoxDecoration get cardDecoration => const BoxDecoration(
         color: OyaColors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: OyaColors.subtle),
-        boxShadow: [
-          BoxShadow(
-            color: OyaColors.dark.withOpacity(0.05),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        borderRadius: BorderRadius.all(Radius.circular(24)),
+        boxShadow: OyaShadows.card,
+      );
+
+  static BoxDecoration get cardDecorationSoft => const BoxDecoration(
+        color: OyaColors.white,
+        borderRadius: BorderRadius.all(Radius.circular(24)),
+        boxShadow: OyaShadows.soft,
+      );
+
+  static BoxDecoration get primaryButtonDecoration => BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [OyaColors.primary, Color(0xFF1D4ED8)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: OyaShadows.glow,
       );
 }

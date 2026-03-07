@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import '../theme/oya_theme.dart';
+import '../services/user_service.dart';
+import '../services/language_provider.dart';
+import '../services/app_state.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -48,6 +52,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     {'id': 'package-delivery', 'name': 'Package Delivery', 'icon': '📦', 'desc': 'Send packages'},
     {'id': 'marketplace', 'name': 'Marketplace', 'icon': '🛍️', 'desc': 'Buy and sell items'},
   ];
+
+
+  Future<void> _handleFinish(BuildContext context) async {
+    final userId = context.read<AppState>().userId;
+    setState(() => _loading = true);
+    try {
+      if (userId != null) {
+        await UserService().completeOnboarding(
+          userId: userId,
+          preferredLanguage: _selectedLanguage,
+          country: _selectedCountry,
+          interestedFeatures: _selectedFeatures.toList(),
+        );
+      }
+      // Apply selected language immediately
+      if (!context.mounted) return;
+      context.read<LanguageProvider>().setLanguage(_selectedLanguage);
+      context.go('/');
+    } catch (_) {
+      // If API fails, still proceed to app
+      if (context.mounted) context.go('/');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -248,7 +277,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Expanded(
               child: _ContinueButton(
                 label: _loading ? 'Saving...' : 'Get Started',
-                onTap: _selectedFeatures.isEmpty || _loading ? null : () => context.go('/'),
+                onTap: _selectedFeatures.isEmpty || _loading ? null : () => _handleFinish(context),
               ),
             ),
           ],

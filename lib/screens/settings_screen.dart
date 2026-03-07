@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import '../theme/oya_theme.dart';
+import '../services/language_provider.dart';
+import '../services/i18n.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -11,9 +14,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _darkMode = false;
-  String _selectedLanguage = 'English';
 
-  final _languages = ['English', 'Français', 'العربية', 'Kiswahili', 'Português', 'አማርኛ', 'Hausa', 'Yorùbá', 'Igbo', 'isiZulu'];
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +53,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           label: 'PREFERENCES',
                           children: [
                             _SettingsTile(icon: Icons.notifications_rounded, iconColor: OyaColors.violet, iconBg: const Color(0xFFF5F3FF), title: 'Notifications', onTap: () {}),
-                            _LanguageTile(selected: _selectedLanguage, languages: _languages, onChanged: (v) => setState(() => _selectedLanguage = v)),
+                            _LanguageTile(),
                             _DarkModeTile(value: _darkMode, onChanged: (v) => setState(() => _darkMode = v)),
                           ],
                         ),
@@ -250,61 +251,67 @@ class _DarkModeTile extends StatelessWidget {
   );
 }
 
+/// Provider-aware language tile — reads/writes LanguageProvider
 class _LanguageTile extends StatelessWidget {
-  final String selected;
-  final List<String> languages;
-  final ValueChanged<String> onChanged;
-
-  const _LanguageTile({required this.selected, required this.languages, required this.onChanged});
+  const _LanguageTile();
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: () => _showLanguagePicker(context),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: OyaColors.subtle))),
-      child: Row(
-        children: [
-          Container(width: 40, height: 40, decoration: const BoxDecoration(color: Color(0xFFFFF7ED), shape: BoxShape.circle), child: const Icon(Icons.translate_rounded, color: Color(0xFFF97316), size: 20)),
-          const SizedBox(width: 14),
-          const Expanded(child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Language', style: TextStyle(fontSize: 10, color: OyaColors.muted)),
-              SizedBox(height: 1),
-            ],
-          )),
-          Text(selected, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: OyaColors.text)),
-          const SizedBox(width: 6),
-          const Icon(Icons.chevron_right_rounded, color: OyaColors.muted, size: 22),
-        ],
+  Widget build(BuildContext context) {
+    final langProvider = context.watch<LanguageProvider>();
+    final selectedName = oyaLanguageNames[langProvider.language] ?? 'English';
+    return GestureDetector(
+      onTap: () => _showLanguagePicker(context, langProvider),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: OyaColors.subtle))),
+        child: Row(
+          children: [
+            Container(width: 40, height: 40, decoration: const BoxDecoration(color: Color(0xFFFFF7ED), shape: BoxShape.circle), child: const Icon(Icons.translate_rounded, color: Color(0xFFF97316), size: 20)),
+            const SizedBox(width: 14),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(langProvider.t.language, style: const TextStyle(fontSize: 10, color: OyaColors.muted)),
+                const SizedBox(height: 1),
+              ],
+            )),
+            Text(selectedName, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: OyaColors.text)),
+            const SizedBox(width: 6),
+            const Icon(Icons.chevron_right_rounded, color: OyaColors.muted, size: 22),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
-  void _showLanguagePicker(BuildContext context) {
+  void _showLanguagePicker(BuildContext context, LanguageProvider langProvider) {
+    final langs = OyaLanguage.values;
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Padding(
-            padding: EdgeInsets.all(20),
-            child: Text('Select Language', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: OyaColors.dark)),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(langProvider.t.language, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: OyaColors.dark)),
           ),
           Flexible(
             child: ListView.builder(
               shrinkWrap: true,
-              itemCount: languages.length,
+              itemCount: langs.length,
               itemBuilder: (context, i) {
-                final lang = languages[i];
-                final isSelected = lang == selected;
+                final lang = langs[i];
+                final name = oyaLanguageNames[lang] ?? '';
+                final isSelected = lang == langProvider.language;
                 return ListTile(
-                  title: Text(lang, style: TextStyle(fontWeight: FontWeight.w600, color: isSelected ? OyaColors.primary : OyaColors.dark)),
+                  title: Text(name, style: TextStyle(fontWeight: FontWeight.w600, color: isSelected ? OyaColors.primary : OyaColors.dark)),
                   trailing: isSelected ? const Icon(Icons.check_circle_rounded, color: OyaColors.secondary) : null,
                   tileColor: isSelected ? const Color(0xFFFFF7ED) : null,
-                  onTap: () { onChanged(lang); Navigator.pop(context); },
+                  onTap: () {
+                    langProvider.setLanguage(lang);
+                    Navigator.pop(context);
+                  },
                 );
               },
             ),

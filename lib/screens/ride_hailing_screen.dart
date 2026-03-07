@@ -33,24 +33,19 @@ class _RideHailingScreenState extends State<RideHailingScreen> {
       body: Stack(
         children: [
           // Map background
-Positioned.fill(
-  child: CachedNetworkImage(
-    imageUrl: 'https://images.unsplash.com/photo-1524661135-423995f22d0b?w=1000&q=80',
-    imageBuilder: (context, imageProvider) => Container(
-      decoration: BoxDecoration(
-        image: DecorationImage(
-          image: imageProvider,
-          fit: BoxFit.cover,
-          colorFilter: ColorFilter.mode(
-            Colors.black.withOpacity(0.15),
-            BlendMode.darken,
+          Positioned.fill(
+            child: CachedNetworkImage(
+              imageUrl: 'https://images.unsplash.com/photo-1524661135-423995f22d0b?w=1000&q=80',
+              fit: BoxFit.cover,
+              colorFilter: const ColorFilter.matrix([
+                0.9, 0, 0, 0, 0,
+                0, 0.9, 0, 0, 0,
+                0, 0, 0.9, 0, 0,
+                0, 0, 0, 0.85, 0,
+              ]),
+              placeholder: (_, __) => Container(color: const Color(0xFFE2E8F0)),
+            ),
           ),
-        ),
-      ),
-    ),
-    placeholder: (_, __) => Container(color: const Color(0xFFE2E8F0)),
-  ),
-),
           // Top gradient for legibility
           Positioned(
             top: 0, left: 0, right: 0,

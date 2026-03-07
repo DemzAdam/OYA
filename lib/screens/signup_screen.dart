@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import '../theme/oya_theme.dart';
+import '../services/user_service.dart';
+import '../services/app_state.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -21,12 +24,12 @@ class _SignupScreenState extends State<SignupScreen> {
   String _countryCode = '+227';
 
   final _countryCodes = [
-    {'flag': '🇳🇪', 'code': '+227'},
-    {'flag': '🇧🇯', 'code': '+229'},
-    {'flag': '🇧🇫', 'code': '+226'},
-    {'flag': '🇨🇮', 'code': '+225'},
-    {'flag': '🇸🇳', 'code': '+221'},
-    {'flag': '🇲🇱', 'code': '+223'},
+    {'flag': 'NE', 'code': '+227'},
+    {'flag': 'BJ', 'code': '+229'},
+    {'flag': 'BF', 'code': '+226'},
+    {'flag': 'CI', 'code': '+225'},
+    {'flag': 'SN', 'code': '+221'},
+    {'flag': 'ML', 'code': '+223'},
   ];
 
   @override
@@ -38,7 +41,7 @@ class _SignupScreenState extends State<SignupScreen> {
     super.dispose();
   }
 
-  void _handleSubmit(BuildContext context) {
+  Future<void> _handleSubmit(BuildContext context) async {
     if (_showPhoneForm) {
       if (_nameController.text.isEmpty || _phoneController.text.isEmpty) {
         _showError(context, 'Please fill in all fields');
@@ -51,15 +54,32 @@ class _SignupScreenState extends State<SignupScreen> {
       }
     }
     setState(() => _loading = true);
-    // Simulate API call
-    Future.delayed(const Duration(seconds: 1), () {
-      setState(() => _loading = false);
+    try {
+      final userService = UserService();
+      final user = await userService.createUser(
+        name: _nameController.text.trim(),
+        email: _showPhoneForm ? null : _emailController.text.trim(),
+        phone: _showPhoneForm ? (_countryCode + _phoneController.text.trim()) : null,
+      );
+      if (!context.mounted) return;
+      // Persist session (replaces localStorage.setItem)
+      await context.read<AppState>().login(
+        userId: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+      );
       context.go('/onboarding');
-    });
+    } catch (e) {
+      if (!context.mounted) return;
+      _showError(context, 'Failed to create account. Please try again.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   void _showError(BuildContext context, String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.red));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: OyaColors.danger));
   }
 
   @override

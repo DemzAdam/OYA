@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import '../theme/oya_theme.dart';
+import '../services/wallet_service.dart';
+import '../services/app_state.dart';
 
 class WithdrawScreen extends StatefulWidget {
   const WithdrawScreen({super.key});
@@ -10,6 +13,66 @@ class WithdrawScreen extends StatefulWidget {
 }
 
 class _WithdrawScreenState extends State<WithdrawScreen> {
+  double _balance = 0;
+  final _amountController = TextEditingController();
+  bool _loading = false;
+  String? _selectedMethod;
+  final _walletService = WalletService();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadBalance());
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadBalance() async {
+    final userId = context.read<AppState>().userId;
+    if (userId == null) return;
+    try {
+      final bal = await _walletService.getBalance(userId);
+      setState(() => _balance = bal);
+    } catch (_) {}
+  }
+
+  Future<void> _handleWithdraw() async {
+    final userId = context.read<AppState>().userId;
+    final amount = double.tryParse(_amountController.text);
+    if (userId == null || amount == null || amount <= 0 || _selectedMethod == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter an amount and select a withdrawal method')));
+      return;
+    }
+    if (amount > _balance) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Insufficient balance'), backgroundColor: Color(0xFFE05252)));
+      return;
+    }
+    setState(() => _loading = true);
+    try {
+      final newBalance = await _walletService.updateWallet(
+        userId: userId, amount: -amount, type: 'withdrawal',
+        description: 'Withdrawal via $_selectedMethod', paymentMethod: _selectedMethod,
+      );
+      setState(() { _balance = newBalance; _amountController.clear(); });
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${amount.toStringAsFixed(0)} CFA withdrawal initiated'),
+            backgroundColor: OyaColors.accent));
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Transaction failed. Please try again.')));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   final _controller = TextEditingController();
   final _quickAmounts = ['1,000', '2,500', '5,000', 'All'];
 
@@ -90,7 +153,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                const Text('12,450', style: TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w800)),
+                Text(_balance.toStringAsFixed(0).replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ','), style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w800)),
                 const SizedBox(width: 6),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
